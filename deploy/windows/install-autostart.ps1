@@ -14,3 +14,5 @@ $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" 
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
 Register-ScheduledTask -TaskName 'NOTAM - Nyalakan layanan' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Menyalakan Ollama, database, backend, dan tunnel NOTAM saat PC dinyalakan (tanpa login).' -Force | Out-Null
 "Terdaftar: NOTAM akan menyala sendiri $DelaySec detik setelah PC dinyalakan, walaupun belum login."
+# Pemantau tiap 2 menit: menyambung ulang tunnel/backend bila jalur publik putus.
+& "$PSScriptRoot\pasang-pemantau.ps1"

@@ -17,4 +17,6 @@ $pub = $null
 try { $pub = (Invoke-WebRequest -UseBasicParsing "$PublicUrl/api/health" -TimeoutSec 8).Content } catch { }
 & $line 'Publik' ([bool]$pub) $(if ($pub) { "$PublicUrl -> $pub" } else { "$PublicUrl/api/health tidak menjawab" })
 $auto = [bool](Get-ScheduledTask -TaskName 'NOTAM - Nyalakan layanan' -ErrorAction SilentlyContinue)
+$watch = [bool](Get-ScheduledTask -TaskName 'NOTAM - Pemantau tunnel' -ErrorAction SilentlyContinue)
+& $line 'Pemantau' $watch $(if ($watch) { 'memeriksa jalur publik tiap 2 menit dan menyambung ulang bila putus' } else { 'belum aktif (aktifkan: Aktifkan-Otomatis-NOTAM.bat)' })
 & $line 'Otomatis' $auto $(if ($auto) { 'menyala sendiri saat PC dihidupkan (batalkan: Batalkan-Otomatis-NOTAM.bat)' } else { 'belum aktif (aktifkan: Aktifkan-Otomatis-NOTAM.bat)' })
