@@ -43,12 +43,13 @@ if (-not (& $listening $LocalPort)) {
 "backend  : " + $(if (& $listening $LocalPort) { "hidup (127.0.0.1:$LocalPort)" } else { 'GAGAL, lihat logs\backend.err.log' })
 
 # 3. Tunnel balik ke VPS: port $RemotePort di VPS (hanya loopback) diteruskan ke backend di PC ini.
+# Pembersihan port lama di VPS dibatasi 20 detik: setelah PC bangun dari tidur, ssh bisa menggantung walau sudah diberi timeout.
 $tun = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -match 'notam-tunnel' }
 if ($tun) { 'tunnel   : sudah berjalan' }
 elseif (-not $KeyPath -or -not (Test-Path $KeyPath)) { 'tunnel   : DILEWATI (isi -KeyPath atau variabel NOTAM_SSH_KEY)' }
 else {
   $loop = "# notam-tunnel`n" +
-    "while (`$true) { & ssh -i '$KeyPath' -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 $VpsHost 'fuser -k ${RemotePort}/tcp >/dev/null 2>&1'; & ssh -i '$KeyPath' -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new " +
+    "while (`$true) { `$c = Start-Process ssh -ArgumentList '-i ""$KeyPath"" -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 $VpsHost ""fuser -k ${RemotePort}/tcp >/dev/null 2>&1""' -WindowStyle Hidden -PassThru; if (-not `$c.WaitForExit(20000)) { `$c.Kill() }; & ssh -i '$KeyPath' -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new " +
     "-R 127.0.0.1:${RemotePort}:127.0.0.1:${LocalPort} $VpsHost; Start-Sleep 10 }"
   Start-Process powershell -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-Command', $loop -WindowStyle Hidden
   Start-Sleep 4
